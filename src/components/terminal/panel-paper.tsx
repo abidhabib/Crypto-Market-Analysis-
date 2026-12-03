@@ -19,7 +19,7 @@ import { usePoll, useNow } from '@/lib/terminal/hooks'
 import { metaFor } from '@/lib/terminal/constants'
 import { fmtClock, fmtNum, fmtPct, fmtPrice, fmtQty, fmtSigned } from '@/lib/terminal/format'
 import {
-  loadPaperState, savePaperState, freshPaperState, paperBuy, paperSellUsd, paperSellQty,
+  loadPaperState, savePaperState, subscribePaperChanges, freshPaperState, paperBuy, paperSellUsd, paperSellQty,
   PAPER_FEE_RATE, type PaperState,
 } from '@/lib/terminal/paper'
 import { PanelHeader, StatCard, FreshnessBadge } from './panel-kit'
@@ -39,7 +39,12 @@ export default function PaperPanel() {
   const [notice, setNotice] = useState<string | null>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
 
-  useEffect(() => { setAcct(loadPaperState()) }, [])
+  // Load, then stay in sync with trades made elsewhere (the persistent
+  // paper strip, another browser tab) via the paper change events.
+  useEffect(() => {
+    setAcct(loadPaperState())
+    return subscribePaperChanges(() => setAcct(loadPaperState()))
+  }, [])
 
   // Same live-price source as the top bar: bookTop mid, ticker close fallback.
   const feed = usePoll(() => {

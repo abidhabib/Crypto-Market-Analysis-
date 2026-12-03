@@ -72,8 +72,32 @@ export function loadPaperState(): PaperState {
   }
 }
 
+/** Dispatched on `window` after every save, so every component showing
+ * the account (Paper panel, persistent strip) re-reads and stays in
+ * sync within this tab; the native `storage` event covers other tabs. */
+export const PAPER_CHANGE_EVENT = 'fl-paper-changed'
+
 export function savePaperState(state: PaperState) {
   try { localStorage.setItem(PAPER_STORAGE_KEY, JSON.stringify(state)) } catch { /* storage unavailable */ }
+  try { window.dispatchEvent(new CustomEvent(PAPER_CHANGE_EVENT)) } catch { /* not running in a browser */ }
+}
+
+/** Subscribe to paper-account changes from any component or browser
+ * tab. Returns an unsubscribe function. */
+export function subscribePaperChanges(onChange: () => void): () => void {
+  const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === PAPER_STORAGE_KEY) onChange() }
+  window.addEventListener(PAPER_CHANGE_EVENT, onChange)
+  window.addEventListener('storage', onStorage)
+  return () => {
+    window.removeEventListener(PAPER_CHANGE_EVENT, onChange)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+/** True once any trade has executed — separates a traded account from
+ * the untouched $10,000 starter state. */
+export function paperHasTraded(state: PaperState): boolean {
+  return state.trades.length > 0
 }
 
 export type PaperResult = { ok: true; state: PaperState; trade: PaperTrade } | { ok: false; error: string }

@@ -26,6 +26,7 @@ const SignalsPanel = dynamic(() => import('./panel-signals'), { ssr: false })
 const LevelsPanel = dynamic(() => import('./panel-levels'), { ssr: false })
 const BuySellPanel = dynamic(() => import('./panel-buysell'), { ssr: false })
 const PaperPanel = dynamic(() => import('./panel-paper'), { ssr: false })
+const PaperStrip = dynamic(() => import('./paper-strip'), { ssr: false })
 const InsightsPanel = dynamic(() => import('./panel-insights'), { ssr: false })
 const GuidePanel = dynamic(() => import('./panel-guide'), { ssr: false })
 const CryptoBubblesPanel = dynamic(() => import('./panel-crypto-bubbles'), { ssr: false })
@@ -107,6 +108,7 @@ export default function Terminal() {
         </div>
       )}
       <TabBar />
+      <PaperStrip />
       <main className="flex min-h-0 flex-1" role="main">
         <section className="min-w-0 flex-1" aria-label={`${tab} panel`}>
           <ActivePanel tab={tab} />
