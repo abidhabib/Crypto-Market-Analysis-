@@ -65,7 +65,7 @@ export default function ChartPanel() {
   const [hLines, setHLines] = useState<HLine[]>([])
   const [legend, setLegend] = useState<{ o: number; h: number; l: number; c: number; v: number } | null>(null)
   const [paperPos, setPaperPos] = useState<PaperPosition | null>(null)
-  const [paperChip, setPaperChip] = useState<{ y: number; pnl: number; pnlPct: number } | null>(null)
+  const [paperChip, setPaperChip] = useState<{ y: number; right: number; pnl: number; pnlPct: number } | null>(null)
   const [ready, setReady] = useState(false)
   const [histVersion, setHistVersion] = useState(0)
 
@@ -461,13 +461,17 @@ export default function ChartPanel() {
       paperLineRef.current.applyOptions({ price: paperPos.avgEntry, color })
       paperLineSigRef.current = sig
     }
-    // chip anchored to the left edge at the entry line's height,
-    // hidden while the entry sits outside the visible price range.
+    // chip anchored to the right edge of the plot area at the entry
+    // line's height — TradingView style, riding the line's right end
+    // next to the latest candles, just left of the price axis (offset
+    // by the axis width + a small margin so it never covers the axis
+    // labels). Hidden while the entry sits outside the visible range.
     const main = mainRef.current
     if (live == null || pnl == null || !main) { setPaperChip(null); return }
     const y = cs.priceToCoordinate(paperPos.avgEntry)
     if (y == null || y < 0 || y > main.clientHeight) { setPaperChip(null); return }
-    setPaperChip({ y, pnl, pnlPct: ((live - paperPos.avgEntry) / paperPos.avgEntry) * 100 })
+    const axisW = chartRef.current?.priceScale('right').width() ?? 0
+    setPaperChip({ y, right: axisW + 6, pnl, pnlPct: ((live - paperPos.avgEntry) / paperPos.avgEntry) * 100 })
   }, [tick, ready, paperPos, symbol, timeframe])
 
   // ---- horizontal price lines
@@ -619,7 +623,7 @@ export default function ChartPanel() {
         {paperChip && paperPos && (
           <div
             className="pointer-events-none absolute z-10 flex -translate-y-1/2 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white shadow-md"
-            style={{ left: 8, top: paperChip.y, backgroundColor: paperChip.pnl >= 0 ? GREEN : RED }}
+            style={{ right: paperChip.right, top: paperChip.y, backgroundColor: paperChip.pnl >= 0 ? GREEN : RED }}
             aria-label={`Paper position: ${fmtQty(paperPos.qty)} ${meta.label.split('/')[0]} at ${fmtPrice(paperPos.avgEntry, meta.tick)}, unrealized PnL $${fmtSigned(paperChip.pnl)} (${fmtPct(paperChip.pnlPct)})`}
           >
             <Wallet size={10} aria-hidden="true" />
