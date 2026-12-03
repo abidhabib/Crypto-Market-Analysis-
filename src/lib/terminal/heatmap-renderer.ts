@@ -1,5 +1,5 @@
 import type { Candle, HeatCol, Trade } from './types'
-import { chartPalette } from './theme-init.ts'
+import { chartPalette } from './theme-init'
 import { binnedBook, bubbleRadius, groupTrades, reactionCodes, reactionColors, type HeatmapReaction, type LiquidityZone } from './heatmap-model'
 
 import { columnLayout, drawOrderFlowColumns } from './heatmap-columns-renderer'
