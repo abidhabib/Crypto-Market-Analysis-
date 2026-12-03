@@ -25,6 +25,7 @@ const SentimentPanel = dynamic(() => import('./panel-sentiment'), { ssr: false }
 const SignalsPanel = dynamic(() => import('./panel-signals'), { ssr: false })
 const LevelsPanel = dynamic(() => import('./panel-levels'), { ssr: false })
 const BuySellPanel = dynamic(() => import('./panel-buysell'), { ssr: false })
+const PaperPanel = dynamic(() => import('./panel-paper'), { ssr: false })
 const InsightsPanel = dynamic(() => import('./panel-insights'), { ssr: false })
 const GuidePanel = dynamic(() => import('./panel-guide'), { ssr: false })
 const CryptoBubblesPanel = dynamic(() => import('./panel-crypto-bubbles'), { ssr: false })
@@ -45,6 +46,7 @@ function ActivePanel({ tab }: { tab: TabId }) {
     case 'signals': return <SignalsPanel />
     case 'levels': return <LevelsPanel />
     case 'buysell': return <BuySellPanel />
+    case 'paper': return <PaperPanel />
     case 'insights': return <InsightsPanel />
     case 'bubbles': return <CryptoBubblesPanel />
     case 'guide': return <GuidePanel />
@@ -52,7 +54,7 @@ function ActivePanel({ tab }: { tab: TabId }) {
   }
 }
 
-const RAIL_TABS = new Set<TabId>(['chart', 'profile', 'tape', 'l3', 'signals', 'levels', 'buysell'])
+const RAIL_TABS = new Set<TabId>(['chart', 'profile', 'tape', 'l3', 'signals', 'levels', 'buysell', 'paper'])
 
 export default function Terminal() {
   const { tab, setTab, railOpen, toggleRail } = useTerminal()
