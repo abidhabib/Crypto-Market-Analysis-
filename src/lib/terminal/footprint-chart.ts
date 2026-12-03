@@ -1,5 +1,5 @@
 import type { FootprintBar, FootprintRow } from './footprint-model'
-import { chartPalette } from './theme'
+import { chartPalette } from './theme.ts'
 
 export interface FootprintChartView {
   width: number; height: number; start: number; end: number; low: number; high: number

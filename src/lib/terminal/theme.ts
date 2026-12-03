@@ -14,7 +14,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
-import { THEME_STORAGE_KEY } from './theme-init'
+import { THEME_STORAGE_KEY } from './theme-init.ts'
 
 export type ThemeMode = 'dark' | 'light'
 
