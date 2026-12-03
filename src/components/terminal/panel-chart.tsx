@@ -16,7 +16,9 @@ import { cvdSeriesUsd, useSharedRsi1m, liveMid } from '@/lib/terminal/shared-met
 import { levels as keyLevels } from '@/lib/terminal/analytics'
 import { metaFor, GREEN, RED } from '@/lib/terminal/constants'
 import { chartPalette, useThemeMode } from '@/lib/terminal/theme'
-import { fmtPrice, fmtCompact, fmtPct } from '@/lib/terminal/format'
+import { fmtPrice, fmtCompact, fmtPct, fmtQty, fmtSigned } from '@/lib/terminal/format'
+import { loadPaperState, subscribePaperChanges, type PaperPosition } from '@/lib/terminal/paper'
+import { Wallet } from 'lucide-react'
 import { PanelHeader, SourceBadge } from './panel-kit'
 import { cn } from '@/lib/utils'
 import type { Candle } from '@/lib/terminal/types'
@@ -50,6 +52,8 @@ export default function ChartPanel() {
   const rsiChartRef = useRef<IChartApi | null>(null)
   const priceLineObjs = useRef<IPriceLine[]>([])
   const levelLineObjs = useRef<IPriceLine[]>([])
+  const paperLineRef = useRef<IPriceLine | null>(null)
+  const paperLineSigRef = useRef('')
   const markersApi = useRef<ReturnType<typeof createSeriesMarkers> | null>(null)
   const baseRef = useRef<Candle[]>([])
   const syncedRef = useRef('')
@@ -60,6 +64,8 @@ export default function ChartPanel() {
   const [hMode, setHMode] = useState(false)
   const [hLines, setHLines] = useState<HLine[]>([])
   const [legend, setLegend] = useState<{ o: number; h: number; l: number; c: number; v: number } | null>(null)
+  const [paperPos, setPaperPos] = useState<PaperPosition | null>(null)
+  const [paperChip, setPaperChip] = useState<{ y: number; pnl: number; pnlPct: number } | null>(null)
   const [ready, setReady] = useState(false)
   const [histVersion, setHistVersion] = useState(0)
 
@@ -67,6 +73,16 @@ export default function ChartPanel() {
   useHotkeys((k) => { if (k === 'escape') setHMode(false) })
 
   useEffect(() => { setStreamSymbol(symbol) }, [symbol])
+
+  // ---- paper position in the selected symbol (chart overlay source).
+  // paper.ts is read at the component layer only: it touches
+  // localStorage/window, so it must never enter a node-tested module
+  // graph — the chart receives plain position data, nothing more.
+  useEffect(() => {
+    const sync = () => setPaperPos(loadPaperState().positions[symbol] ?? null)
+    sync()
+    return subscribePaperChanges(sync)
+  }, [symbol])
 
   // ---- fetch history on symbol/timeframe change (cache-first: a remount
   // after a tab switch renders cached candles instantly, `ready` starts
@@ -226,6 +242,8 @@ export default function ChartPanel() {
       lineRefs.current = {}
       markersApi.current = null
       priceLineObjs.current = []
+      paperLineRef.current = null
+      paperLineSigRef.current = ''
       syncedRef.current = ''
       rsiChartRef.current = null
     }
@@ -411,6 +429,47 @@ export default function ChartPanel() {
     }
   }, [tick, ready, histVersion, symbol, timeframe, ind])
 
+  // ---- paper position overlay: dashed entry line + live PnL chip,
+  // TradingView/Binance style. Declared after the draw effect so the
+  // price scale already reflects the latest candles when the entry
+  // price is converted to a chip coordinate. A price line never feeds
+  // autoscale, so an entry outside the visible range simply isn't
+  // drawn — same as a real app's position line. Line colour follows
+  // the live PnL sign (accent blue until a live price exists).
+  useEffect(() => {
+    const cs = candleRef.current
+    if (!cs || !ready) return
+    if (!paperPos) {
+      if (paperLineRef.current) {
+        try { cs.removePriceLine(paperLineRef.current) } catch { /* chart mid-teardown */ }
+        paperLineRef.current = null
+        paperLineSigRef.current = ''
+      }
+      setPaperChip(null)
+      return
+    }
+    const live = liveMid() ?? baseRef.current[baseRef.current.length - 1]?.c ?? null
+    const pnl = live != null ? (live - paperPos.avgEntry) * paperPos.qty : null
+    const color = pnl == null ? '#4da3ff' : pnl >= 0 ? GREEN : RED
+    const sig = `${paperPos.symbol}|${paperPos.avgEntry}|${color}`
+    if (!paperLineRef.current) {
+      paperLineRef.current = cs.createPriceLine({
+        price: paperPos.avgEntry, color, lineWidth: 2, lineStyle: LineStyle.Dashed, axisLabelVisible: false,
+      })
+      paperLineSigRef.current = sig
+    } else if (paperLineSigRef.current !== sig) {
+      paperLineRef.current.applyOptions({ price: paperPos.avgEntry, color })
+      paperLineSigRef.current = sig
+    }
+    // chip anchored to the left edge at the entry line's height,
+    // hidden while the entry sits outside the visible price range.
+    const main = mainRef.current
+    if (live == null || pnl == null || !main) { setPaperChip(null); return }
+    const y = cs.priceToCoordinate(paperPos.avgEntry)
+    if (y == null || y < 0 || y > main.clientHeight) { setPaperChip(null); return }
+    setPaperChip({ y, pnl, pnlPct: ((live - paperPos.avgEntry) / paperPos.avgEntry) * 100 })
+  }, [tick, ready, paperPos, symbol, timeframe])
+
   // ---- horizontal price lines
   useEffect(() => {
     const cs = candleRef.current
@@ -557,6 +616,18 @@ export default function ChartPanel() {
             </>
           )}
         </div>
+        {paperChip && paperPos && (
+          <div
+            className="pointer-events-none absolute z-10 flex -translate-y-1/2 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white shadow-md"
+            style={{ left: 8, top: paperChip.y, backgroundColor: paperChip.pnl >= 0 ? GREEN : RED }}
+            aria-label={`Paper position: ${fmtQty(paperPos.qty)} ${meta.label.split('/')[0]} at ${fmtPrice(paperPos.avgEntry, meta.tick)}, unrealized PnL $${fmtSigned(paperChip.pnl)} (${fmtPct(paperChip.pnlPct)})`}
+          >
+            <Wallet size={10} aria-hidden="true" />
+            <span>PAPER</span>
+            <span>{fmtQty(paperPos.qty)} {meta.label.split('/')[0]}</span>
+            <span>${fmtSigned(paperChip.pnl)} ({fmtPct(paperChip.pnlPct)})</span>
+          </div>
+        )}
         {!ready && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/70 text-xs text-muted-foreground">
             Loading candles…
