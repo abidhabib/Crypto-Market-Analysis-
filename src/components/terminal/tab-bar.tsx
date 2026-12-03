@@ -12,7 +12,7 @@ export default function TabBar() {
       <nav
         role="tablist"
         aria-label="Terminal panels"
-        className="flex min-h-11 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-neutral-700/70 bg-[#151515] px-2 py-1.5 shadow-[inset_0_1px_0_#ffffff06]"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-card px-2 py-1.5"
       >
         {TABS.map((t) => (
           <Tooltip key={t.id}>
@@ -23,10 +23,10 @@ export default function TabBar() {
                 title={t.hint}
                 onClick={() => setTab(t.id as TabId)}
                 className={cn(
-                  'min-h-9 shrink-0 whitespace-nowrap rounded-md border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400',
+                  'min-h-9 shrink-0 whitespace-nowrap rounded-md border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   tab === t.id
-                    ? 'border-white/10 bg-[#292929] text-white shadow-[inset_0_-2px_0_#f0b90b]'
-                    : 'border-neutral-700/60 bg-[#1c1c1c] text-neutral-400 hover:border-neutral-500 hover:bg-[#242424] hover:text-neutral-100',
+                    ? 'border-border bg-accent text-foreground shadow-[inset_0_-2px_0_#f0b90b]'
+                    : 'border-border/60 bg-muted/50 text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground',
                 )}
               >
                 {t.label}

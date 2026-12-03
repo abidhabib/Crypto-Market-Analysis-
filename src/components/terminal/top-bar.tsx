@@ -8,10 +8,12 @@ import { usePoll, useNow } from '@/lib/terminal/hooks'
 import { metaFor } from '@/lib/terminal/constants'
 import { fmtPrice, fmtPct, fmtCompact } from '@/lib/terminal/format'
 import { cn } from '@/lib/utils'
-import { PanelRight, ChevronDown } from 'lucide-react'
+import { PanelRight, ChevronDown, Sun, Moon } from 'lucide-react'
+import { useThemeMode, toggleThemeMode } from '@/lib/terminal/theme'
 
 export default function TopBar({ status }: { status: 'connecting' | 'live' | 'offline' }) {
   const { symbol, setSymbol, toggleRail, railOpen, setScannerOpen, tab } = useTerminal()
+  const theme = useThemeMode()
   const meta = metaFor(symbol)
 
   useEffect(() => { setStreamSymbol(symbol) }, [symbol])
@@ -25,12 +27,12 @@ export default function TopBar({ status }: { status: 'connecting' | 'live' | 'of
   const clock = useNow(1000)
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/60 bg-[#111111] px-2 sm:gap-3 sm:px-3" role="banner">
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/60 px-2 sm:gap-3 sm:px-3" role="banner">
       <div className="flex shrink-0 items-center gap-2" aria-label="FlowLens market terminal">
         <Image src="/flowlens.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
         <div className="leading-none">
-          <div className="text-sm font-semibold tracking-tight text-neutral-100">FlowLens</div>
-          <div className="mt-1 text-[8px] uppercase tracking-[0.14em] text-neutral-500">Market terminal</div>
+          <div className="text-sm font-semibold tracking-tight text-foreground">FlowLens</div>
+          <div className="mt-1 text-[8px] uppercase tracking-[0.14em] text-muted-foreground">Market terminal</div>
         </div>
       </div>
 
@@ -79,6 +81,15 @@ export default function TopBar({ status }: { status: 'connecting' | 'live' | 'of
         <span className="hidden font-mono text-[11px] text-muted-foreground md:block">
           {clock ? new Date(clock).toISOString().slice(11, 19) + ' UTC' : '—'}
         </span>
+        <button
+          onClick={toggleThemeMode}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={theme === 'dark' ? 'Day mode — switch to light theme' : 'Night mode — switch to dark theme'}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          <span className="hidden text-[10px] font-semibold uppercase tracking-wide lg:inline">{theme === 'dark' ? 'Day' : 'Night'}</span>
+        </button>
         {tab !== 'footprint' && tab !== 'heatmap' && tab !== 'whales' && tab !== 'bubbles' && <button
           onClick={toggleRail}
           aria-label="Toggle order book rail"

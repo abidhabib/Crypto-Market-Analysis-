@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils'
 import { fmtClock } from '@/lib/terminal/format'
 import { AMBER, GREEN, RED } from '@/lib/terminal/constants'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export function PanelHeader({ title, sub, right, source }: {
   title: string
@@ -60,6 +61,37 @@ export function SourceBadge({ label, tone = 'live' }: { label: string; tone?: 'l
         tone === 'live' && 'bg-[#16c784]', tone === 'est' && 'bg-[#f0b90b]', tone === 'off' && 'bg-muted-foreground')} />
       {label}
     </span>
+  )
+}
+
+/**
+ * FreshnessBadge — explicit data-age indicator. LIVE when the newest
+ * stream message is younger than `staleMs` (default 5 s), STALE with the
+ * age printed when older, OFFLINE when nothing has ever arrived. Panels
+ * used to fail silently into "waiting…" text; this makes staleness a
+ * first-class, comparable signal everywhere it is used.
+ */
+export function FreshnessBadge({ lastMsgAt, nowMs, staleMs = 5_000 }: {
+  lastMsgAt: number
+  nowMs: number
+  staleMs?: number
+}) {
+  if (!lastMsgAt) return <SourceBadge label="OFFLINE" tone="off" />
+  const age = Math.max(0, nowMs - lastMsgAt)
+  if (age <= staleMs) return <SourceBadge label="LIVE" tone="live" />
+  const ageLabel = age < 60_000 ? `${Math.round(age / 1000)}s old` : `${Math.round(age / 60_000)}m old`
+  return <SourceBadge label={`STALE · ${ageLabel}`} tone="est" />
+}
+
+/** Skeleton block shown while a panel's live data warms up. */
+export function PanelSkeleton({ rows = 3, label }: { rows?: number; label?: string }) {
+  return (
+    <div className="space-y-2 p-3" role="status" aria-label={label ?? 'Loading panel data'}>
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-16 w-full rounded-lg" />
+      ))}
+      {label && <p className="text-center text-[11px] text-muted-foreground">{label}</p>}
+    </div>
   )
 }
 

@@ -1,4 +1,5 @@
 import type { Candle, HeatCol, Trade } from './types'
+import { chartPalette } from './theme'
 import { binnedBook, bubbleRadius, groupTrades, reactionCodes, reactionColors, type HeatmapReaction, type LiquidityZone } from './heatmap-model'
 
 import { columnLayout, drawOrderFlowColumns } from './heatmap-columns-renderer'
@@ -84,7 +85,7 @@ export function getReactionMarkers(v: HeatmapView) {
 export function drawHeatmap(ctx: CanvasRenderingContext2D, v: HeatmapView) {
   const { width: w, height: h } = v
   ctx.clearRect(0, 0, w, h)
-  ctx.fillStyle = '#0b0b0b'; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = chartPalette().bg; ctx.fillRect(0, 0, w, h)
   if (w < 130 || h < 90 || v.mid <= 0) return
   const g = heatmapGeometry(v), { left, top, bottom, right, profile, x, y, start, high, low } = g
   const visible = v.columns.filter(c => c.t >= start - 3000 && c.t <= v.end)
@@ -161,7 +162,7 @@ export function drawHeatmap(ctx: CanvasRenderingContext2D, v: HeatmapView) {
     if (!lineLabels.some(p => Math.abs(p - cy) < 15)) {
       const label = `${l.label} ${v.formatPrice(l.price)}`
       ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left'
-      ctx.fillStyle = '#0b0b0bdd'; ctx.fillRect(left + 2, cy - 15, ctx.measureText(label).width + 8, 14)
+      ctx.fillStyle = `${chartPalette().bg}dd`; ctx.fillRect(left + 2, cy - 15, ctx.measureText(label).width + 8, 14)
       ctx.fillStyle = l.color; ctx.fillText(label, left + 6, cy - 5); lineLabels.push(cy)
     }
   }
@@ -179,7 +180,7 @@ export function drawHeatmap(ctx: CanvasRenderingContext2D, v: HeatmapView) {
     const text = `≥${age}s${z.replenishments ? ` · +${z.replenishments} refills` : ''}`
     ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'right'
     const tw = ctx.measureText(text).width + 10
-    ctx.fillStyle = '#0b0b0bdf'; ctx.fillRect(right - tw - 4, cy - 16, tw, 14)
+    ctx.fillStyle = `${chartPalette().bg}df`; ctx.fillRect(right - tw - 4, cy - 16, tw, 14)
     ctx.fillStyle = color; ctx.fillText(text, right - 8, cy - 6); labelRows.push(cy)
   }
 
@@ -225,7 +226,7 @@ export function drawHeatmap(ctx: CanvasRenderingContext2D, v: HeatmapView) {
     else ctx.lineTo(x(col.t), y(col.mid))
     previous = col.t
   }
-  ctx.strokeStyle = '#0c0c0c'; ctx.lineWidth = v.showQuotes ? 1.5 : 4; ctx.stroke()
+  ctx.strokeStyle = chartPalette().bg; ctx.lineWidth = v.showQuotes ? 1.5 : 4; ctx.stroke()
   ctx.strokeStyle = v.showQuotes ? '#e2e8f055' : '#e2e8f0'; ctx.lineWidth = v.showQuotes ? 0.75 : 1.7; ctx.stroke()
   const midY = y(v.mid)
   ctx.setLineDash([4, 5]); ctx.strokeStyle = '#e2e8f04d'; ctx.lineWidth = 1

@@ -100,7 +100,7 @@ export default function TapePanel() {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <table className="w-full text-left font-mono text-[11px]">
-          <thead className="sticky top-0 z-10 bg-[#0d1017] text-[10px] uppercase tracking-wide text-muted-foreground">
+          <thead className="sticky top-0 z-10 bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-3 py-1.5 font-medium">Time (UTC)</th>
               <th className="px-2 py-1.5 font-medium">Side</th>

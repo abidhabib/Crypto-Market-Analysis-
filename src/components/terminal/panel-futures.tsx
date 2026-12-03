@@ -6,13 +6,13 @@ import { useTerminal } from '@/lib/terminal/store'
 import { getStream, now } from '@/lib/terminal/stream-client'
 import { usePoll } from '@/lib/terminal/hooks'
 import { aggregate, timeframeMs } from '@/lib/terminal/indicators'
-import { symbolMeta, GREEN, RED, GRID, TEXT_DIM } from '@/lib/terminal/constants'
+import { symbolMeta, GREEN, RED } from '@/lib/terminal/constants'
+import { chartPalette, useThemeMode } from '@/lib/terminal/theme'
 import { fmtPrice, fmtCompact, fmtUsd, fmtClock, fmtPct, fmtTime, fmtQty } from '@/lib/terminal/format'
 import { PanelHeader, SourceBadge, StatCard, AsOf } from './panel-kit'
 import { cn } from '@/lib/utils'
+import { ArrowUpDown } from 'lucide-react'
 import type { FuturesHistory } from '@/lib/terminal/types'
-
-const BG = '#0b0d12'
 const LEVS = [
   { lev: 10, w: 0.45, color: 'rgba(234,57,67,0.75)' },
   { lev: 25, w: 0.30, color: 'rgba(234,57,67,0.55)' },
@@ -59,11 +59,12 @@ export default function FuturesPanel() {
   useEffect(() => {
     if (!oiChartRef.current) return
     if (!oiLwRef.current) {
+      const pal = chartPalette()
       const chart = createChart(oiChartRef.current, {
-        layout: { background: { type: ColorType.Solid, color: BG } as const, textColor: TEXT_DIM, fontSize: 10, attributionLogo: false },
-        grid: { vertLines: { color: GRID }, horzLines: { color: GRID } },
-        rightPriceScale: { borderColor: GRID },
-        timeScale: { borderColor: GRID, timeVisible: true, secondsVisible: false },
+        layout: { background: { type: ColorType.Solid, color: pal.bg } as const, textColor: pal.text, fontSize: 10, attributionLogo: false },
+        grid: { vertLines: { color: pal.grid }, horzLines: { color: pal.grid } },
+        rightPriceScale: { borderColor: pal.grid },
+        timeScale: { borderColor: pal.grid, timeVisible: true, secondsVisible: false },
         height: 150, autoSize: false,
       })
       oiLwRef.current = chart
@@ -85,7 +86,27 @@ export default function FuturesPanel() {
 
   const mark = usePoll(() => getStream().mark, 1000)
   const oi = usePoll(() => getStream().oi, 2000)
-  const liqs = usePoll(() => getStream().liqs.slice(-40).reverse(), 500)
+  const liqsRaw = usePoll(() => getStream().liqs.slice(-40).reverse(), 500)
+  const [liqSort, setLiqSort] = useState<{ key: 't' | 'p' | 'q' | 'notional'; dir: 1 | -1 }>({ key: 't', dir: -1 })
+  const liqs = useMemo(() => {
+    const val = { t: (l: typeof liqsRaw[number]) => l.t, p: (l: typeof liqsRaw[number]) => l.p, q: (l: typeof liqsRaw[number]) => l.q, notional: (l: typeof liqsRaw[number]) => l.p * l.q }
+    return [...liqsRaw].sort((a, b) => (val[liqSort.key](a) - val[liqSort.key](b)) * liqSort.dir)
+  }, [liqsRaw, liqSort])
+  const theme = useThemeMode()
+  // re-theme the OI chart when day/night flips
+  useEffect(() => {
+    const pal = chartPalette(theme)
+    if (oiLwRef.current) {
+      try {
+        oiLwRef.current.applyOptions({
+          layout: { background: { type: ColorType.Solid, color: pal.bg }, textColor: pal.text },
+          grid: { vertLines: { color: pal.grid }, horzLines: { color: pal.grid } },
+          rightPriceScale: { borderColor: pal.grid },
+          timeScale: { borderColor: pal.grid },
+        })
+      } catch { /* chart mid-teardown */ }
+    }
+  }, [theme])
   const candles = usePoll(() => getStream().klines, 2000)
   const liqStats = usePoll(() => {
     const t = now() - 15 * 60_000
@@ -135,14 +156,15 @@ export default function FuturesPanel() {
     const ctx = el.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h)
+    const pal = chartPalette()
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h)
     const maxPct = 0.05 // ±5%
     const xOf = (pct: number) => 56 + ((pct + maxPct) / (2 * maxPct)) * (w - 66)
     const axis = 8
     const rows = 14
     const rowH = (h - axis - 14) / rows
     // grid
-    ctx.strokeStyle = '#161a22'; ctx.fillStyle = TEXT_DIM; ctx.font = '9px ui-monospace, monospace'
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.text; ctx.font = '9px ui-monospace, monospace'
     for (let i = 0; i <= 8; i++) {
       const pct = -maxPct + (2 * maxPct * i) / 8
       const x = xOf(pct)
@@ -172,10 +194,10 @@ export default function FuturesPanel() {
     ctx.fillStyle = '#f0b90b'; ctx.textAlign = 'left'; ctx.font = 'bold 9px ui-monospace, monospace'
     ctx.fillText('MARK', xOf(0) + 3, 12)
     // legend
-    ctx.fillStyle = TEXT_DIM; ctx.font = '9px ui-monospace, monospace'
+    ctx.fillStyle = pal.text; ctx.font = '9px ui-monospace, monospace'
     ctx.fillText('◀ long liqs (below)', 6, 14)
     ctx.textAlign = 'right'; ctx.fillText('short liqs (above) ▶', w - 8, 14)
-  }, [liqMap])
+  }, [liqMap, theme])
 
   const fundingNow = mark?.funding ?? null
   // 7d average = mean of the last 21 funding settlements (3/day × 7d)
@@ -234,17 +256,32 @@ export default function FuturesPanel() {
       <div className="px-3 pb-3">
         <div className="rounded-md border border-border/60">
           <div className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5 text-[11px] font-medium">
-            Liquidation feed (real forceOrder stream, newest first) <SourceBadge label="live" />
+            Liquidation feed (real forceOrder stream{liqSort.key === 't' && liqSort.dir === -1 ? ', newest first' : ', sorted'}) <SourceBadge label="live" />
           </div>
           <div className="max-h-56 overflow-y-auto">
             <table className="w-full text-left font-mono text-[11px]">
-              <thead className="sticky top-0 bg-[#0d1017] text-[10px] uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-1 font-medium">Time (UTC)</th>
+                  <th className="px-3 py-1 font-medium">
+                    <button className="inline-flex items-center gap-0.5 hover:text-foreground" aria-label="Sort liquidations by time"
+                      onClick={() => setLiqSort(s => s.key === 't' ? { key: 't', dir: s.dir === 1 ? -1 : 1 } : { key: 't', dir: -1 })}>
+                      Time (UTC)
+                      <ArrowUpDown className={cn('size-3', liqSort.key === 't' ? 'text-[#4da3ff]' : 'text-muted-foreground/50')} />
+                    </button>
+                  </th>
                   <th className="px-2 py-1 font-medium">Liquidated</th>
-                  <th className="px-2 py-1 font-medium text-right">Price</th>
-                  <th className="px-2 py-1 font-medium text-right">Qty</th>
-                  <th className="px-3 py-1 font-medium text-right">Notional</th>
+                  {([['p', 'Price'], ['q', 'Qty'], ['notional', 'Notional']] as const).map(([key, label]) => (
+                    <th key={key} className={cn('py-1 font-medium text-right', key === 'notional' ? 'px-3' : 'px-2')}>
+                      <button
+                        className="inline-flex items-center gap-0.5 hover:text-foreground"
+                        aria-label={`Sort liquidations by ${label}`}
+                        onClick={() => setLiqSort(s => s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: -1 })}
+                      >
+                        {label}
+                        <ArrowUpDown className={cn('size-3', liqSort.key === key ? 'text-[#4da3ff]' : 'text-muted-foreground/50')} />
+                      </button>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>

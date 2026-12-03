@@ -1,39 +1,42 @@
 'use client'
 
 /**
- * Signals — market prediction & decision panel.
+ * Signals — market prediction & decision panel (FlowLens board style).
  * Combines trend regime, aggressive flow, book pressure, volatility and
  * flow-toxicity into an ARMED / WAIT / PAUSED decision with a transparent
- * checklist, plus every diagnostic reading behind it.
+ * checklist, plus every diagnostic reading behind it. All readings come
+ * from the same live analytics + shared-metrics the terminal has always
+ * used (canonical Wilder RSI-14 1m, append-only USD CVD, live bookTop
+ * spread) — only the presentation changed.
  */
 
 import { useRef } from 'react'
 import { useTerminal } from '@/lib/terminal/store'
 import { getStream } from '@/lib/terminal/stream-client'
-import { usePoll } from '@/lib/terminal/hooks'
+import { usePoll, useNow } from '@/lib/terminal/hooks'
 import { metaFor } from '@/lib/terminal/constants'
 import { signal, regime, flow, book, toxicity, levels, type Signal, type Regime, type Flow, type BookRead, type Tox, type Levels } from '@/lib/terminal/analytics'
 import { liveMid, useSharedRsi1m, liveSpreadTicks } from '@/lib/terminal/shared-metrics'
 import { fmtPrice, fmtCompact, fmtSigned } from '@/lib/terminal/format'
-import { PanelHeader, SourceBadge, Meter, StatCard } from './panel-kit'
+import { PanelHeader, Meter, StatCard, FreshnessBadge, PanelSkeleton } from './panel-kit'
 import { cn } from '@/lib/utils'
 import { CheckCircle2, XCircle, MinusCircle, Crosshair, TrendingUp, TrendingDown, Scale } from 'lucide-react'
 
 interface Reads { sig: Signal | null; r: Regime | null; f: Flow | null; b: BookRead | null; tox: Tox | null; l: Levels | null }
 
+const card = 'rounded-xl border border-border/60 bg-card p-4 shadow-sm'
+
 export default function SignalsPanel() {
   const { symbol } = useTerminal()
   const meta = metaFor(symbol)
   const beat = usePoll(() => getStream().lastMsgAt, 1000)
+  const nowMs = useNow(1000)
   // Displayed RSI-14 (1m): the shared fast poll (useSharedRsi1m), not
   // regime()'s value sampled on this panel's 1 s beat — during fast moves
   // the beat-sampled value lagged the other panels by seconds of action.
   const rsiLive = useSharedRsi1m()
   // Displayed spread: polled from the same bookTop the header/rail use
-  // (200 ms, like the header) and sanity-guarded by liveSpreadTicks —
-  // a crossed or implausibly wide pair shows the last sane value instead
-  // of a stale/glitched number (book()'s 1 s-beat sample once printed
-  // "196 ticks" while the live book was 1 tick wide).
+  // (200 ms, like the header) and sanity-guarded by liveSpreadTicks.
   const spreadPoll = usePoll(() => liveSpreadTicks(meta.tick), 200)
   const lastSaneSpread = useRef<number | null>(null)
   if (spreadPoll != null) lastSaneSpread.current = spreadPoll
@@ -49,12 +52,12 @@ export default function SignalsPanel() {
   const { sig, r, f, b, tox, l } = reads
   const rsiShown = rsiLive ?? (r && isFinite(r.rsi1m) ? r.rsi1m : null)
   // Decision-level distances are measured against the LIVE mid (bookTicker
-  // bookTop), not the last 1m candle close — the stale close is why the bp
-  // distances disagreed with the live price.
+  // bookTop), not the last 1m candle close.
   const mid = liveMid() ?? r?.price ?? 0
   // One driver number for the whole screen: direction-aligned share from
   // signal() — the checklist and this meter always show the same value.
   const driverShown = sig && sig.direction ? sig.driverAligned : f?.driver15m ?? 0.5
+  const warming = !sig && !r && !f
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto" data-testid="panel-signals">
@@ -62,12 +65,15 @@ export default function SignalsPanel() {
         title="Signals — market prediction"
         sub="Trend, flow, book pressure and toxicity distilled into one decision · checklist shows exactly what confirms or blocks it"
         source="computed live · 1s"
-        right={<SourceBadge label={beat ? 'LIVE' : 'SYNCING'} tone={beat ? 'live' : 'est'} />}
+        right={<FreshnessBadge lastMsgAt={beat} nowMs={nowMs} />}
       />
 
+      {warming ? (
+        <PanelSkeleton rows={3} label="Warming up — signals need the live candle and trade buffers to fill first" />
+      ) : (
       <div className="grid grid-cols-1 gap-3 p-3 xl:grid-cols-3">
         {/* -------- decision card -------- */}
-        <section className="rounded-lg border border-border/60 bg-card/40 p-4 xl:col-span-1" aria-label="Decision">
+        <section className={cn(card, 'xl:col-span-1')} aria-label="Decision">
           <div className="flex items-center justify-between">
             <span className="text-[11px] uppercase tracking-wide text-muted-foreground">Decision</span>
             {sig && (
@@ -80,7 +86,7 @@ export default function SignalsPanel() {
             )}
           </div>
 
-          {sig && (
+          {sig ? (
             <>
               <div className="mt-2 flex items-center gap-2">
                 {sig.direction === 'long' && <TrendingUp className="size-5 text-[#16c784]" />}
@@ -110,7 +116,7 @@ export default function SignalsPanel() {
 
               <div className="mt-3 space-y-2">
                 {sig.checklist.map((c) => (
-                  <div key={c.label} className="rounded-md border border-border/50 bg-background/40 px-2.5 py-2">
+                  <div key={c.label} className="rounded-lg border border-border/50 bg-background/60 px-2.5 py-2">
                     <div className="flex items-center gap-2 text-[11px]">
                       {sig.state === 'PAUSED'
                         ? <MinusCircle className="size-3.5 shrink-0 text-muted-foreground" />
@@ -124,12 +130,12 @@ export default function SignalsPanel() {
                 ))}
               </div>
             </>
-          )}
+          ) : <p className="mt-2 text-xs text-muted-foreground">Decision engine needs more live data — trend, flow and book readings appear as the buffers fill.</p>}
         </section>
 
         {/* -------- regime + volatility -------- */}
         <section className="space-y-3" aria-label="Trend and volatility">
-          <div className="rounded-lg border border-border/60 bg-card/40 p-4">
+          <div className={card}>
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Trend regime</div>
             {r ? (
               <>
@@ -156,7 +162,7 @@ export default function SignalsPanel() {
           </div>
 
           {/* toxicity */}
-          <div className="rounded-lg border border-border/60 bg-card/40 p-4">
+          <div className={card}>
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Flow toxicity (VPIN-style)</div>
             {tox ? (
               <>
@@ -178,7 +184,7 @@ export default function SignalsPanel() {
 
         {/* -------- flow + book -------- */}
         <section className="space-y-3" aria-label="Flow and book">
-          <div className="rounded-lg border border-border/60 bg-card/40 p-4">
+          <div className={card}>
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Aggressive flow</div>
             {f ? (
               <>
@@ -211,7 +217,7 @@ export default function SignalsPanel() {
             ) : <p className="mt-2 text-xs text-muted-foreground">waiting for prints…</p>}
           </div>
 
-          <div className="rounded-lg border border-border/60 bg-card/40 p-4">
+          <div className={card}>
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Book pressure</div>
             {b ? (
               <>
@@ -232,9 +238,11 @@ export default function SignalsPanel() {
           </div>
         </section>
       </div>
+      )}
 
       {/* -------- levels strip -------- */}
-      <section className="mx-3 mb-3 rounded-lg border border-border/60 bg-card/40 p-4" aria-label="Key levels">
+      {!warming && (
+      <section className="mx-3 mb-3 rounded-xl border border-border/60 bg-card p-4 shadow-sm" aria-label="Key levels">
         <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
           <Crosshair className="size-3.5" /> Decision levels
         </div>
@@ -262,6 +270,7 @@ export default function SignalsPanel() {
           </div>
         ) : null}
       </section>
+      )}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import type { FootprintBar, FootprintRow } from './footprint-model'
+import { chartPalette } from './theme'
 
 export interface FootprintChartView {
   width: number; height: number; start: number; end: number; low: number; high: number
@@ -44,7 +45,7 @@ export function footprintHit(v: FootprintChartView, p: { x: number; y: number } 
 /** Rendering changes with zoom; recorded price bins and statistics never do. */
 export function drawFootprintChart(ctx: CanvasRenderingContext2D, v: FootprintChartView) {
   const { width: w, height: h } = v
-  ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#0c0c0c'; ctx.fillRect(0, 0, w, h)
+  ctx.clearRect(0, 0, w, h); ctx.fillStyle = chartPalette().bg; ctx.fillRect(0, 0, w, h)
   if (w < 140 || h < 230) return
   const g = footprintGeometry(v), bars = visibleFootprintBars(v)
   const scale = ctx.getTransform?.()?.a || 1

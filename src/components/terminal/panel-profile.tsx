@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { getStream, now } from '@/lib/terminal/stream-client'
 import { usePoll, useRaf, useCanvasSize } from '@/lib/terminal/hooks'
 import { useTerminal } from '@/lib/terminal/store'
-import { symbolMeta, GREEN, RED, TEXT_DIM } from '@/lib/terminal/constants'
+import { symbolMeta, GREEN, RED } from '@/lib/terminal/constants'
+import { chartPalette } from '@/lib/terminal/theme'
 import { fmtPrice, fmtQty, fmtUsd } from '@/lib/terminal/format'
 import { valueArea } from '@/lib/terminal/indicators'
 import { PanelHeader, StatCard } from './panel-kit'
 import { cn } from '@/lib/utils'
 import type { Trade } from '@/lib/terminal/types'
-
-const BG = '#0b0d12'
 const LOOKBACKS = [
   { label: '15m', ms: 900_000 },
   { label: '30m', ms: 1_800_000 },
@@ -61,8 +60,9 @@ export default function ProfilePanel() {
     const ctx = el.getContext('2d')
     if (!ctx) return
     const W = size.w, H = size.h
+    const pal = chartPalette()
     ctx.clearRect(0, 0, W, H)
-    ctx.fillStyle = BG
+    ctx.fillStyle = pal.bg
     ctx.fillRect(0, 0, W, H)
 
     const cutoff = now() - lookback
@@ -70,7 +70,7 @@ export default function ProfilePanel() {
     const axisW = 70
     const plotW = W - axisW
     if (!win.length || plotW < 60) {
-      ctx.fillStyle = TEXT_DIM
+      ctx.fillStyle = pal.text
       ctx.font = '12px ui-monospace, monospace'
       ctx.textAlign = 'center'
       ctx.fillText('waiting for trade history…', W / 2, H / 2)
@@ -129,7 +129,7 @@ export default function ProfilePanel() {
       ctx.textAlign = 'left'
       ctx.fillText(`POC ${fmtPrice(va.poc, meta.tick)}`, 6, y - 4)
     }
-    ctx.fillStyle = TEXT_DIM
+    ctx.fillStyle = pal.text
     ctx.font = '10px ui-monospace, monospace'
     ctx.textAlign = 'left'
     for (let i = 0; i <= 8; i++) {

@@ -45,24 +45,24 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.985 0.004 240);
+  --foreground: oklch(0.19 0.03 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.19 0.03 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.19 0.03 260);
+  --primary: oklch(0.55 0.17 255);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.955 0.008 250);
+  --secondary-foreground: oklch(0.25 0.03 260);
+  --muted: oklch(0.955 0.008 250);
+  --muted-foreground: oklch(0.48 0.03 258);
+  --accent: oklch(0.94 0.015 250);
+  --accent-foreground: oklch(0.25 0.03 260);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.9 0.012 250);
+  --input: oklch(0.9 0.012 250);
+  --ring: oklch(0.62 0.14 255);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -79,24 +79,24 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.16 0.028 262);
+  --foreground: oklch(0.95 0.012 250);
+  --card: oklch(0.20 0.032 262);
+  --card-foreground: oklch(0.95 0.012 250);
+  --popover: oklch(0.21 0.034 262);
+  --popover-foreground: oklch(0.95 0.012 250);
+  --primary: oklch(0.68 0.15 250);
+  --primary-foreground: oklch(0.16 0.03 262);
+  --secondary: oklch(0.26 0.035 262);
+  --secondary-foreground: oklch(0.95 0.012 250);
+  --muted: oklch(0.26 0.035 262);
+  --muted-foreground: oklch(0.68 0.035 258);
+  --accent: oklch(0.29 0.04 262);
+  --accent-foreground: oklch(0.95 0.012 250);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.68 0.15 250);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -121,19 +121,52 @@
   }
 }
 
-/* Terminal chrome stays neutral; colour belongs to market data. */
+/* Terminal theme — FlowLens day/night. Chrome stays near-neutral with a
+   blue cast; saturated colour belongs to market data. The mode is chosen
+   by [data-theme] on <html> (theme.ts), persisted in localStorage. */
 .trading-terminal {
-  --background: #0c0c0c;
-  --card: #141414;
-  --muted: #242424;
-  --muted-foreground: #909090;
-  --border: #2a2a2a;
-  --popover: #191919;
+  --background: #f5f7fb;
+  --foreground: #0c1524;
+  --card: #ffffff;
+  --card-foreground: #0c1524;
+  --popover: #ffffff;
+  --popover-foreground: #0c1524;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #e8edf5;
+  --secondary-foreground: #0c1524;
+  --muted: #e8edf5;
+  --muted-foreground: #5d6b82;
+  --accent: #e2e9f4;
+  --accent-foreground: #0c1524;
+  --border: #d7dfea;
+  --input: #c9d4e4;
+  --ring: #4da3ff;
+  color-scheme: light;
+}
+.trading-terminal[data-theme="dark"] {
+  --background: #060a13;
+  --foreground: #eaf0fa;
+  --card: #0b1120;
+  --card-foreground: #eaf0fa;
+  --popover: #0d1526;
+  --popover-foreground: #eaf0fa;
+  --primary: #4da3ff;
+  --primary-foreground: #060a13;
+  --secondary: #131e33;
+  --secondary-foreground: #eaf0fa;
+  --muted: #131e33;
+  --muted-foreground: #8fa1bd;
+  --accent: #182540;
+  --accent-foreground: #eaf0fa;
+  --border: #1c2a44;
+  --input: #22334f;
+  --ring: #4da3ff;
   color-scheme: dark;
 }
 .trading-terminal > header,
 .trading-terminal [data-testid="heatmap-quality"] {
-  background: #111111;
+  background: var(--card);
 }
 @media (max-width: 639px) {
   .trading-terminal [data-testid="heatmap-quality"] { padding: 6px 12px; }

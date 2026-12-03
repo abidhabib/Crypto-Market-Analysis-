@@ -73,6 +73,8 @@ export const TABS = [
   { id: 'futures', label: 'Futures', key: '9', hint: 'Futures — funding, open interest, liquidation map (key 9)' },
   { id: 'sentiment', label: 'Sentiment', key: '0', hint: 'Sentiment — every reading as a meter, and their consensus (key 0)' },
   { id: 'signals', label: 'Signals', key: 's', hint: 'Market prediction — trend, strength, R/R checklist, toxicity (key S)' },
+  { id: 'levels', label: 'Levels', key: 'l', hint: 'Levels — bought $, sold $ and trade counts at every price level (key L)' },
+  { id: 'buysell', label: 'Buy/Sell', key: 'y', hint: 'Buy/Sell — aggressive buyers vs sellers in dollars and trade counts (key Y)' },
   { id: 'insights', label: 'Insights', key: 'i', hint: 'Market insights — auto-generated analysis feed & key levels (key I)' },
   { id: 'guide', label: 'Guide', key: 'g', hint: 'Shortcuts & methodology' },
 ] as const

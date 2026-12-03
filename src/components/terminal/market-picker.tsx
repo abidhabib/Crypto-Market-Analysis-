@@ -36,6 +36,7 @@ export default function MarketPicker() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterId>('all')
+  const [minVol, setMinVol] = useState(0)
   const [sortKey, setSortKey] = useState<SortKey>('q')
   const [sortDir, setSortDir] = useState<1 | -1>(-1)
   const [watch, setWatch] = useState<string[]>([])
@@ -89,6 +90,9 @@ export default function MarketPicker() {
     if (filter === 'gainers') list = list.filter((r) => r.P > 0)
     if (filter === 'losers') list = list.filter((r) => r.P < 0)
     if (filter === 'watch') list = list.filter((r) => watch.includes(r.s))
+    // 'Most active' = the 25 pairs with the most trades right now
+    if (filter === 'active') list = [...list].sort((a, b) => b.n - a.n).slice(0, 25)
+    if (minVol > 0) list = list.filter((r) => r.q >= minVol)
     const dir = sortDir
     const cmp: Record<SortKey, (a: Row, b: Row) => number> = {
       q: (a, b) => (a.q - b.q) * dir,
@@ -99,7 +103,7 @@ export default function MarketPicker() {
       s: (a, b) => a.s.localeCompare(b.s) * (dir === 1 ? 1 : -1),
     }
     return [...list].sort(cmp[sortKey])
-  }, [rows, query, filter, sortKey, sortDir, watch])
+  }, [rows, query, filter, sortKey, sortDir, watch, minVol])
 
   function pick(s: string) {
     setSymbol(s)
@@ -136,7 +140,7 @@ export default function MarketPicker() {
   return (
     <Dialog open={scannerOpen} onOpenChange={setScannerOpen}>
       <DialogContent
-        className="dark flex h-[82vh] flex-col gap-0 overflow-hidden bg-[#0d1017] p-0 text-foreground sm:rounded-lg"
+        className="flex h-[82vh] flex-col gap-0 overflow-hidden bg-popover p-0 text-foreground sm:rounded-lg"
         style={{ width: 'min(96vw, 1080px)', maxWidth: '1080px' }}
       >
         <DialogHeader className="border-b border-border/60 px-4 py-3">
@@ -153,6 +157,7 @@ export default function MarketPicker() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search pair…"
+              autoFocus
               className="h-8 w-44 rounded-md border border-border bg-background pl-7 pr-2 font-mono text-xs outline-none focus:border-[#4da3ff]/60"
             />
           </div>
@@ -172,6 +177,19 @@ export default function MarketPicker() {
               {label}
             </button>
           ))}
+          <div className="flex items-center gap-1" role="group" aria-label="Minimum 24h quote volume">
+            {([[0, 'Any vol'], [1e6, '>$1M'], [1e7, '>$10M'], [1e8, '>$100M']] as const).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => setMinVol(v)}
+                aria-pressed={minVol === v}
+                className={cn('rounded-full border px-2 py-1 text-[10px] transition-colors',
+                  minVol === v ? 'border-[#4da3ff]/60 bg-[#4da3ff]/15 text-[#4da3ff]' : 'border-border text-muted-foreground hover:text-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <span className="ml-auto flex items-center gap-2 text-[10px] text-muted-foreground">
             {loading && <Loader2 className="size-3 animate-spin" />}
             {updated ? `updated ${fmtClock(updated)}` : ''}
@@ -187,7 +205,7 @@ export default function MarketPicker() {
 
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[960px] border-collapse text-xs">
-            <thead className="sticky top-0 z-10 bg-[#10141d] text-[10px] uppercase tracking-wide text-muted-foreground">
+            <thead className="sticky top-0 z-10 bg-muted text-[10px] uppercase tracking-wide text-muted-foreground">
               <tr className="border-b border-border/60">
                 <th className="w-8 px-2 py-1.5" />
                 {header('s', 'Symbol', 'text-left')}

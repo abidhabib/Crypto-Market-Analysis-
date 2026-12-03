@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Mail, Globe } from 'lucide-react'
 import { useTerminal } from '@/lib/terminal/store'
+import { useThemeMode } from '@/lib/terminal/theme'
 import { getStream, subscribeStream } from '@/lib/terminal/stream-client'
 import { useHotkeys, usePoll } from '@/lib/terminal/hooks'
 import { TABS, type TabId } from '@/lib/terminal/constants'
@@ -22,6 +23,8 @@ const L3Panel = dynamic(() => import('./panel-l3'), { ssr: false })
 const FuturesPanel = dynamic(() => import('./panel-futures'), { ssr: false })
 const SentimentPanel = dynamic(() => import('./panel-sentiment'), { ssr: false })
 const SignalsPanel = dynamic(() => import('./panel-signals'), { ssr: false })
+const LevelsPanel = dynamic(() => import('./panel-levels'), { ssr: false })
+const BuySellPanel = dynamic(() => import('./panel-buysell'), { ssr: false })
 const InsightsPanel = dynamic(() => import('./panel-insights'), { ssr: false })
 const GuidePanel = dynamic(() => import('./panel-guide'), { ssr: false })
 const CryptoBubblesPanel = dynamic(() => import('./panel-crypto-bubbles'), { ssr: false })
@@ -40,6 +43,8 @@ function ActivePanel({ tab }: { tab: TabId }) {
     case 'futures': return <FuturesPanel />
     case 'sentiment': return <SentimentPanel />
     case 'signals': return <SignalsPanel />
+    case 'levels': return <LevelsPanel />
+    case 'buysell': return <BuySellPanel />
     case 'insights': return <InsightsPanel />
     case 'bubbles': return <CryptoBubblesPanel />
     case 'guide': return <GuidePanel />
@@ -47,10 +52,11 @@ function ActivePanel({ tab }: { tab: TabId }) {
   }
 }
 
-const RAIL_TABS = new Set<TabId>(['chart', 'profile', 'tape', 'l3', 'signals'])
+const RAIL_TABS = new Set<TabId>(['chart', 'profile', 'tape', 'l3', 'signals', 'levels', 'buysell'])
 
 export default function Terminal() {
   const { tab, setTab, railOpen, toggleRail } = useTerminal()
+  const theme = useThemeMode()
   const [status, setStatus] = useState<'connecting' | 'live' | 'offline'>('connecting')
   // Sync progress while the feed warms up: which pieces have actually
   // arrived, so "CONNECTING" is a measurable state, not a dead end. The
@@ -86,7 +92,7 @@ export default function Terminal() {
   const showRail = railOpen && RAIL_TABS.has(tab)
 
   return (
-    <div className="trading-terminal dark flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
+    <div data-theme={theme} className="trading-terminal flex h-[100dvh] flex-col overflow-hidden bg-background text-foreground">
       <TopBar status={status} />
       {status !== 'live' && (
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-[#f0b90b]/25 bg-[#f0b90b]/5 px-3 py-1 font-mono text-[10px] text-[#f0b90b]" role="status">
@@ -104,20 +110,20 @@ export default function Terminal() {
           <ActivePanel tab={tab} />
         </section>
         {showRail && (
-          <aside className="hidden w-[248px] shrink-0 border-l border-border/60 bg-[#111111] xl:block" aria-label="Order book and last trades">
+          <aside className="hidden w-[248px] shrink-0 border-l border-border/60 bg-card xl:block" aria-label="Order book and last trades">
             <OrderBookRail />
           </aside>
         )}
       </main>
       <MarketPicker />
-      <footer className="flex h-8 shrink-0 items-center justify-center gap-3 border-t border-amber-400/15 bg-[#111111] px-3 font-mono text-[10px] text-neutral-400 sm:gap-5" role="contentinfo">
-        <span className="shrink-0 font-medium text-amber-300">Abid Habib</span>
+      <footer className="flex h-8 shrink-0 items-center justify-center gap-3 border-t border-amber-400/15 bg-card px-3 font-mono text-[10px] text-muted-foreground sm:gap-5" role="contentinfo">
+        <span className="shrink-0 font-medium text-amber-500 dark:text-amber-300">Abid Habib</span>
         <div className="flex items-center gap-3 sm:gap-5">
-          <a href="mailto:abid.habib@outlook.com" aria-label="Email Abid Habib at abid.habib@outlook.com" title="abid.habib@outlook.com" className="inline-flex min-h-8 items-center gap-1.5 transition-colors hover:text-neutral-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400">
-            <Mail size={12} className="text-amber-400/80" aria-hidden="true" /><span className="hidden sm:inline">abid.habib@outlook.com</span><span className="sm:hidden">Email</span>
+          <a href="mailto:abid.habib@outlook.com" aria-label="Email Abid Habib at abid.habib@outlook.com" title="abid.habib@outlook.com" className="inline-flex min-h-8 items-center gap-1.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400">
+            <Mail size={12} className="text-amber-500/80 dark:text-amber-400/80" aria-hidden="true" /><span className="hidden sm:inline">abid.habib@outlook.com</span><span className="sm:hidden">Email</span>
           </a>
-          <a href="https://abidhabib.pro" aria-label="Abid Habib's website" className="inline-flex min-h-8 items-center gap-1.5 transition-colors hover:text-neutral-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400">
-            <Globe size={12} className="text-amber-400/80" aria-hidden="true" /><span className="hidden sm:inline">abidhabib.pro</span><span className="sm:hidden">Website</span>
+          <a href="https://abidhabib.pro" aria-label="Abid Habib's website" className="inline-flex min-h-8 items-center gap-1.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400">
+            <Globe size={12} className="text-amber-500/80 dark:text-amber-400/80" aria-hidden="true" /><span className="hidden sm:inline">abidhabib.pro</span><span className="sm:hidden">Website</span>
           </a>
         </div>
       </footer>

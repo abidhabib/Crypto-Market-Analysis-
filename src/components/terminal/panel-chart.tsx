@@ -14,13 +14,12 @@ import TimeframePicker from './timeframe-picker'
 import { aggregate, timeframeMs, ema, bollinger, rsi, sessionVwap } from '@/lib/terminal/indicators'
 import { cvdSeriesUsd, useSharedRsi1m, liveMid } from '@/lib/terminal/shared-metrics'
 import { levels as keyLevels } from '@/lib/terminal/analytics'
-import { metaFor, GREEN, RED, GRID, TEXT_DIM } from '@/lib/terminal/constants'
+import { metaFor, GREEN, RED } from '@/lib/terminal/constants'
+import { chartPalette, useThemeMode } from '@/lib/terminal/theme'
 import { fmtPrice, fmtCompact, fmtPct } from '@/lib/terminal/format'
 import { PanelHeader, SourceBadge } from './panel-kit'
 import { cn } from '@/lib/utils'
 import type { Candle } from '@/lib/terminal/types'
-
-const BG = '#0c0c0c'
 
 interface HLine { id: number; price: number }
 
@@ -48,6 +47,7 @@ export default function ChartPanel() {
   const rsiRef = useRef<ISeriesApi<'Line'> | null>(null)
   const cvdRef = useRef<ISeriesApi<'Area'> | null>(null)
   const cvdChartRef = useRef<IChartApi | null>(null)
+  const rsiChartRef = useRef<IChartApi | null>(null)
   const priceLineObjs = useRef<IPriceLine[]>([])
   const levelLineObjs = useRef<IPriceLine[]>([])
   const markersApi = useRef<ReturnType<typeof createSeriesMarkers> | null>(null)
@@ -103,15 +103,16 @@ export default function ChartPanel() {
   useEffect(() => {
     const main = mainRef.current
     if (!main) return
+    const pal = chartPalette()
     const common = {
-      layout: { background: { type: ColorType.Solid, color: BG } as const, textColor: TEXT_DIM, fontSize: 11, attributionLogo: false },
-      grid: { vertLines: { color: GRID }, horzLines: { color: GRID } },
-      rightPriceScale: { borderColor: GRID },
-      timeScale: { borderColor: GRID, timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      layout: { background: { type: ColorType.Solid, color: pal.bg } as const, textColor: pal.text, fontSize: 11, attributionLogo: false },
+      grid: { vertLines: { color: pal.grid }, horzLines: { color: pal.grid } },
+      rightPriceScale: { borderColor: pal.grid },
+      timeScale: { borderColor: pal.grid, timeVisible: true, secondsVisible: false, rightOffset: 6 },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#3a4150', labelBackgroundColor: '#2a2f3a' },
-        horzLine: { color: '#3a4150', labelBackgroundColor: '#2a2f3a' },
+        vertLine: { color: pal.crosshair, labelBackgroundColor: pal.crosshairLabel },
+        horzLine: { color: pal.crosshair, labelBackgroundColor: pal.crosshairLabel },
       },
     }
     const chart = createChart(main, { ...common, autoSize: false })
@@ -140,8 +141,9 @@ export default function ChartPanel() {
         ...common,
         autoSize: false,
         // no own time axis — it is slaved to the main chart BY TIME RANGE
-        timeScale: { borderColor: GRID, timeVisible: true, secondsVisible: false, visible: false },
+        timeScale: { borderColor: pal.grid, timeVisible: true, secondsVisible: false, visible: false },
       })
+      rsiChartRef.current = rchart
       // lastValueVisible off: the pane's displayed current value is the
       // canonical "RSI-14 (1m)" label in the pane header (shared-metrics),
       // not this series' timeframe-based last point.
@@ -164,8 +166,8 @@ export default function ChartPanel() {
     if (cvdWrapRef.current) {
       cchart = createChart(cvdWrapRef.current, {
         ...common,
-        rightPriceScale: { borderColor: GRID },
-        timeScale: { borderColor: GRID, timeVisible: true, secondsVisible: false, visible: false },
+        rightPriceScale: { borderColor: pal.grid },
+        timeScale: { borderColor: pal.grid, timeVisible: true, secondsVisible: false, visible: false },
       })
       const cvdSeries = cchart.addSeries(AreaSeries, {
         lineColor: '#4da3ff', topColor: 'rgba(77,163,255,0.25)', bottomColor: 'rgba(77,163,255,0.02)',
@@ -225,8 +227,28 @@ export default function ChartPanel() {
       markersApi.current = null
       priceLineObjs.current = []
       syncedRef.current = ''
+      rsiChartRef.current = null
     }
   }, [])
+
+  // ---- theme: re-apply the palette to every live chart when day/night flips
+  const theme = useThemeMode()
+  useEffect(() => {
+    const pal = chartPalette(theme)
+    const opts = {
+      layout: { background: { type: ColorType.Solid, color: pal.bg } as const, textColor: pal.text },
+      grid: { vertLines: { color: pal.grid }, horzLines: { color: pal.grid } },
+      rightPriceScale: { borderColor: pal.grid },
+      timeScale: { borderColor: pal.grid },
+      crosshair: {
+        vertLine: { color: pal.crosshair, labelBackgroundColor: pal.crosshairLabel },
+        horzLine: { color: pal.crosshair, labelBackgroundColor: pal.crosshairLabel },
+      },
+    }
+    for (const c of [chartRef.current, rsiChartRef.current, cvdChartRef.current]) {
+      if (c) { try { c.applyOptions(opts) } catch { /* chart mid-teardown */ } }
+    }
+  }, [theme])
 
   // ---- live merge + redraw driven by a 300ms poll tick.
   // The tick MUST change on every intra-candle update: polling only the
@@ -536,7 +558,7 @@ export default function ChartPanel() {
           )}
         </div>
         {!ready && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0c0c0c]/70 text-xs text-muted-foreground">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/70 text-xs text-muted-foreground">
             Loading candles…
           </div>
         )}
